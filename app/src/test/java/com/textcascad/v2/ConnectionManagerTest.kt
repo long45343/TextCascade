@@ -21,7 +21,7 @@ import java.util.concurrent.locks.LockSupport
 class ConnectionManagerTest {
 
     private class FakeStringProvider : StringProvider {
-        val calls = mutableListOf<Pair<Int, Array<out Any>>>()
+        val calls = CopyOnWriteArrayList<Pair<Int, Array<out Any>>>()
         override fun get(id: Int, vararg args: Any): String {
             calls.add(id to args)
             return "S$id|${args.joinToString("|") { it.toString() }}"
@@ -29,12 +29,12 @@ class ConnectionManagerTest {
     }
 
     private class FakeTransport : SyncTransport {
-        val sentTexts = mutableListOf<String>()
-        val sentBytes = mutableListOf<ByteArray>()
-        val closes = mutableListOf<Pair<Int, String>>()
-        var connectCount = 0
-        var connected = false
-        var pinnedCertSha256 = ""
+        val sentTexts = CopyOnWriteArrayList<String>()
+        val sentBytes = CopyOnWriteArrayList<ByteArray>()
+        val closes = CopyOnWriteArrayList<Pair<Int, String>>()
+        @Volatile var connectCount = 0
+        @Volatile var connected = false
+        @Volatile var pinnedCertSha256 = ""
         lateinit var listener: SyncTransport.Listener
 
         fun bind(listener: SyncTransport.Listener) {
@@ -51,8 +51,8 @@ class ConnectionManagerTest {
             sentTexts.add(text)
         }
 
-        override fun sendBytes(body: ByteArray) {
-            sentBytes.add(body)
+        override fun sendBytes(bytes: ByteArray) {
+            sentBytes.add(bytes)
         }
 
         override fun close(code: Int, reason: String) {
@@ -63,11 +63,11 @@ class ConnectionManagerTest {
 
     /** S1：捕获少量显式连接事件，替代原宽接口 RecordingEvents。 */
     private class RecordingEvents {
-        val statuses = mutableListOf<String>()
-        val closed = mutableListOf<ConnectionCloseInfo>()
-        var sessionExpiredCount = 0
-        val inboundTexts = mutableListOf<Pair<Long, String>>()
-        val connectedCalls = mutableListOf<Pair<Long, SyncTransport?>>()
+        val statuses = CopyOnWriteArrayList<String>()
+        val closed = CopyOnWriteArrayList<ConnectionCloseInfo>()
+        @Volatile var sessionExpiredCount = 0
+        val inboundTexts = CopyOnWriteArrayList<Pair<Long, String>>()
+        val connectedCalls = CopyOnWriteArrayList<Pair<Long, SyncTransport?>>()
 
         fun onStatus(message: String) {
             statuses.add(message)
