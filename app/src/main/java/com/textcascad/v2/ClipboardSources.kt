@@ -73,6 +73,9 @@ class ClipboardSources(
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
             return
         }
+        if (BackgroundClipboardAccess.isSystemAllowlisted(context)) {
+            return
+        }
         if (isReadLogsFallbackActive()) {
             return
         }

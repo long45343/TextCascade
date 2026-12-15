@@ -182,6 +182,7 @@ internal class MainActivityUiBinding(
         val bgStatusName = settings.backgroundStatus
         val bgText = when (bgStatusName) {
             BackgroundStatus.ACTIVE.name -> context.getString(R.string.background_status_active)
+            BackgroundStatus.SYSTEM_ALLOWLISTED.name -> context.getString(R.string.background_status_system_allowlisted)
             BackgroundStatus.INACTIVE.name -> context.getString(R.string.background_status_inactive)
             BackgroundStatus.READ_LOGS_NOT_GRANTED.name -> context.getString(R.string.background_status_read_logs_not_granted)
             BackgroundStatus.DETECTING.name, "" -> context.getString(R.string.background_status_detecting)

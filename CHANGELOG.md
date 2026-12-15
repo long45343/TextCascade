@@ -2,6 +2,16 @@
 
 ### 此更新日志全部由AI生成，仅供参考。
 
+## [2.6.1] - 2026-12-15
+
+### Added
+- **原生系统后台剪贴板白名单检测（免 LSPosed）**：支持识别系统级后台剪贴板放行条件，无需安装/启用 Xposed 模块即可正常进入后台同步状态：
+  - 新增 `BackgroundClipboardAccess`，检测 `Settings.Secure` 中的自定义白名单键 `clipboard_bg_allowlist`（按逗号/分号/空白分隔精确匹配当前包名）以及系统权限 `android.permission.READ_CLIPBOARD_IN_BACKGROUND`。
+  - `BackgroundStatus` 新增 `SYSTEM_ALLOWLISTED` 状态：主界面状态看板显示「后台：系统白名单已放行」（英文 `Background: System allowlisted`），通知栏与 `ACTIVE` 一致保持简洁单行（不附加告警后缀）。
+  - `ClipForegroundService` 命中原生白名单时优先跳过并停止 `READ_LOGS` logcat 兜底监控（`ClipboardSources.startReadLogsFallback()` 同步增加防误启守卫），并注册 `ContentObserver` 实时监听 `clipboard_bg_allowlist` 变更。
+  - 新增 `SystemClipboardAllowlistTest` 单元测试覆盖白名单解析、权限/设置检测、`ContentObserver` 动态切换、logcat 抑制与 UI/通知展示。
+- versionCode 25 -> 26，versionName 2.6.0 -> 2.6.1。
+
 ## [2.6.0] - 2026-11-03
 
 ### Changed

@@ -3,7 +3,7 @@ plugins {
     id "org.jetbrains.kotlin.android"
 }
 
-def BASE_VERSION_NAME = "2.6.0"
+def BASE_VERSION_NAME = "2.6.1"
 
 def getGitCommitHash = { ->
     def ciSha = System.getenv("GITHUB_SHA")
@@ -60,6 +60,16 @@ if (keystorePropertiesFile.exists()) {
     )
 }
 
+def resolveKeystoreFile = { String rawPath ->
+    def winMatcher = (rawPath =~ /^([A-Za-z]):[\\\/](.*)$/)
+    if (winMatcher.matches() && !System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win")) {
+        def drive = winMatcher[0][1].toLowerCase(Locale.ROOT)
+        def rest = winMatcher[0][2].replace('\\', '/')
+        return new File("/mnt/${drive}/${rest}")
+    }
+    return rootProject.file(rawPath)
+}
+
 android {
     namespace "com.textcascad.v2"
     compileSdk 34
@@ -68,7 +78,7 @@ android {
         applicationId "com.textcascad.v2"
         minSdk 26
         targetSdk 34
-        versionCode 25
+        versionCode 26
         versionName getBuildVersionName()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -77,7 +87,7 @@ android {
         if (keystorePropertiesFile.exists() || ciSigningEnvPresent) {
             create("release") {
                 if (keystorePropertiesFile.exists()) {
-                    storeFile rootProject.file(keystoreProperties["storeFile"] as String)
+                    storeFile resolveKeystoreFile(keystoreProperties["storeFile"] as String)
                     storePassword keystoreProperties["storePassword"]
                     keyAlias keystoreProperties["keyAlias"]
                     keyPassword keystoreProperties["keyPassword"]

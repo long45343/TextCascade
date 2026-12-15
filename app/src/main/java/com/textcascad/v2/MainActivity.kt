@@ -124,6 +124,12 @@ class MainActivity : AppCompatActivity() {
             settingsStore.serverUrl.isNotBlank()
         ) {
             ClipServiceController.resumeReconnect(this)
+        } else if (!settingsStore.serviceRunning) {
+            if (BackgroundClipboardAccess.isSystemAllowlisted(this)) {
+                settingsStore.backgroundStatus = BackgroundStatus.SYSTEM_ALLOWLISTED.name
+            } else if (settingsStore.backgroundStatus == BackgroundStatus.SYSTEM_ALLOWLISTED.name) {
+                settingsStore.backgroundStatus = ""
+            }
         }
         authController.updateStatus()
         reconcileBatteryOptimizationState()

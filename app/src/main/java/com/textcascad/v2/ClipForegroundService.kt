@@ -29,11 +29,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -43,6 +45,7 @@ class ClipForegroundService : Service(), TextSyncEngine.Callbacks, StringProvide
     private var engine: TextSyncEngine? = null
     private var sources: ClipboardSources? = null
     private var awakeReceiver: BroadcastReceiver? = null
+    private var allowlistObserver: ContentObserver? = null
     // 会话失效重登只尝试一次
     private val sessionRecoveryAttempted = AtomicBoolean(false)
     private val authGeneration = AtomicLong(0L)
@@ -83,6 +86,7 @@ class ClipForegroundService : Service(), TextSyncEngine.Callbacks, StringProvide
             restart = { restartSelfForFreshConfig() }
         )
         registerAwakeReceiver()
+        registerAllowlistObserver()
         TextCascadeApplication.addActivationListener(activationListener)
         evaluateBackgroundStatus(TextCascadeApplication.activationState)
     }
@@ -149,6 +153,7 @@ class ClipForegroundService : Service(), TextSyncEngine.Callbacks, StringProvide
         authGeneration.incrementAndGet()
         cancelActionReset()
         TextCascadeApplication.removeActivationListener(activationListener)
+        unregisterAllowlistObserver()
         unregisterAwakeReceiver()
         sources?.stopNonBlocking()
         sources = null
@@ -264,7 +269,13 @@ class ClipForegroundService : Service(), TextSyncEngine.Callbacks, StringProvide
 
     private fun evaluateBackgroundStatus(state: XposedActivationState) {
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            sources?.stopReadLogsFallback()
             settings.backgroundStatus = BackgroundStatus.ACTIVE.name
+            return
+        }
+        if (BackgroundClipboardAccess.isSystemAllowlisted(this)) {
+            sources?.stopReadLogsFallback()
+            settings.backgroundStatus = BackgroundStatus.SYSTEM_ALLOWLISTED.name
             return
         }
         val readLogsGranted = ContextCompat.checkSelfPermission(
@@ -297,7 +308,9 @@ class ClipForegroundService : Service(), TextSyncEngine.Callbacks, StringProvide
     private fun currentBackgroundStatusText(): String? {
         val bgStatusName = settings.backgroundStatus
         return when (bgStatusName) {
-            BackgroundStatus.ACTIVE.name, "" -> null
+            BackgroundStatus.ACTIVE.name,
+            BackgroundStatus.SYSTEM_ALLOWLISTED.name,
+            "" -> null
             BackgroundStatus.DETECTING.name -> getString(R.string.background_status_detecting)
             BackgroundStatus.INACTIVE.name -> getString(R.string.background_status_inactive)
             BackgroundStatus.READ_LOGS_NOT_GRANTED.name -> getString(R.string.background_status_read_logs_not_granted)
@@ -474,6 +487,34 @@ class ClipForegroundService : Service(), TextSyncEngine.Callbacks, StringProvide
             runCatching { unregisterReceiver(receiver) }
         }
         awakeReceiver = null
+    }
+
+    private fun registerAllowlistObserver() {
+        if (allowlistObserver != null) {
+            return
+        }
+        val observer = object : ContentObserver(resetHandler) {
+            override fun onChange(selfChange: Boolean) {
+                if (!serviceDestroyed.get()) {
+                    onActivationStateChanged(TextCascadeApplication.activationState)
+                }
+            }
+        }
+        allowlistObserver = observer
+        runCatching {
+            contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor(BackgroundClipboardAccess.SETTING_CLIPBOARD_BG_ALLOWLIST),
+                false,
+                observer
+            )
+        }
+    }
+
+    private fun unregisterAllowlistObserver() {
+        allowlistObserver?.let { observer ->
+            runCatching { contentResolver.unregisterContentObserver(observer) }
+        }
+        allowlistObserver = null
     }
 
     internal fun isActionResetPendingForTest(): Boolean = actionResetRunnable != null

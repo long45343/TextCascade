@@ -96,6 +96,7 @@
     <!-- 后台状态文案 -->
     <string name="background_status_detecting">Detecting...</string>
     <string name="background_status_active">Background available</string>
+    <string name="background_status_system_allowlisted">System allowlisted</string>
     <string name="background_status_inactive">Xposed module inactive</string>
     <string name="background_status_read_logs_not_granted">READ_LOGS not granted</string>
     <string name="background_status_summary">Background: %1$s</string>

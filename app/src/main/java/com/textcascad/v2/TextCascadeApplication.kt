@@ -34,6 +34,7 @@ enum class XposedActivationState {
 enum class BackgroundStatus {
     DETECTING,
     ACTIVE,
+    SYSTEM_ALLOWLISTED,
     INACTIVE,
     READ_LOGS_NOT_GRANTED
 }

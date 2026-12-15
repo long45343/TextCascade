@@ -96,6 +96,7 @@
     <!-- 后台状态文案 -->
     <string name="background_status_detecting">检测中</string>
     <string name="background_status_active">后台可用</string>
+    <string name="background_status_system_allowlisted">系统白名单已放行</string>
     <string name="background_status_inactive">模块未激活</string>
     <string name="background_status_read_logs_not_granted">READ_LOGS 未授予</string>
     <string name="background_status_summary">后台：%1$s</string>
